@@ -2,6 +2,7 @@
 // Protocol read from the ProFit Band app (com.profit.band).
 
 const uuid16 = (s) => `0000${s}-0000-1000-8000-00805f9b34fb`;
+const ADV = uuid16("ae00");       // the only service in the watch's advertisement
 const SVC = uuid16("cc00");
 const CLOCK = uuid16("cc03");      // read: [?, yy, mm, dd, hh, mi, ss, ...]
 const REPLY = uuid16("cc04");      // notify: replies to commands
@@ -22,9 +23,11 @@ export class Watch {
   get connected() { return !!this.device?.gatt?.connected; }
 
   async pick() {
+    // The watch advertises only service ae00, and its built-in device name is empty
+    // (iOS matches names against that), so match on ae00 first.
     this.device = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [SVC] }, { namePrefix: "S8" }],
-      optionalServices: [SVC, OTA_SVC],
+      filters: [{ services: [ADV] }, { services: [SVC] }, { namePrefix: "S8" }],
+      optionalServices: [SVC, OTA_SVC, ADV],
     });
     this.device.addEventListener("gattserverdisconnected", () => this.onState("off"));
     await this.connect();
