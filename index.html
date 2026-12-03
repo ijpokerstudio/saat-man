@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<title>ساعت من</title>
+<style>
+/*
+VOICE: a calm companion app for one watch, short Persian sentences.
+IDEA: the watch itself is the screen: a big live watch with every change drawn on it at once.
+PICTURE: the watch body with a 240x280 canvas, the exact face that will be sent.
+COLOUR and TYPE: graphite night, one warm amber accent, Vazirmatn.
+LAYOUT: watch on top, then three tabs (photo, analog, settings), one column on a phone.
+*/
+@font-face{font-family:Vazirmatn;font-weight:400;src:url(fonts/Vazirmatn-Regular.ttf)}
+@font-face{font-family:Vazirmatn;font-weight:500;src:url(fonts/Vazirmatn-Medium.ttf)}
+@font-face{font-family:Vazirmatn;font-weight:700;src:url(fonts/Vazirmatn-Bold.ttf)}
+:root{color-scheme:dark;--bg:#0d0f12;--card:#171a1f;--line:#262a31;--ink:#eef0f3;--dim:#9aa1ab;--amber:#ffb23f;--ok:#57d38c;--bad:#ff6b5f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Vazirmatn,system-ui,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 14px}
+h1{font-size:24px;line-height:1.1;margin:0}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
+.dot{width:10px;height:10px;border-radius:50%;background:#555}
+.on .dot{background:var(--ok);box-shadow:0 0 10px var(--ok)}.connecting .dot{background:var(--amber)}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:48px;padding:0 18px;cursor:pointer;
+  background:var(--amber);color:#1a1205}
+button.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,.face:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.stage{display:grid;place-items:center;padding:8px 0 20px}
+.watch{position:relative;width:268px;padding:14px;border-radius:64px;background:linear-gradient(160deg,#3a3f47,#1b1e23 60%);
+  box-shadow:0 30px 60px #0009,inset 0 1px 0 #ffffff22}
+.watch::before{content:"";position:absolute;left:-8px;top:96px;width:8px;height:46px;border-radius:4px 0 0 4px;background:#2c3037}
+.watch::after{content:"";position:absolute;left:-10px;top:160px;width:10px;height:30px;border-radius:5px 0 0 5px;background:#ff8a3d}
+.screen{display:block;width:240px;height:280px;border-radius:48px;background:#000;touch-action:none;cursor:grab}
+.hint{font-size:13px;color:var(--dim);text-align:center;margin:10px 0 0}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--card);border-radius:16px;padding:5px;margin-bottom:14px}
+.tabs button{background:transparent;color:var(--dim);min-height:44px;border-radius:12px}
+.tabs button[aria-selected=true]{background:var(--line);color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}
+.card h2{font-size:18px;margin:0 0 10px}
+.card p{margin:0 0 12px;color:var(--dim);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row>button{flex:1 1 160px}
+label.file{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;border:1px dashed #4a505a;cursor:pointer;font-weight:700}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=range]{width:100%;accent-color:var(--amber);height:32px}
+.layouts,.faces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.faces{grid-template-columns:repeat(4,minmax(0,1fr))}
+.face{border:2px solid transparent;border-radius:16px;padding:0;background:#000;overflow:hidden;min-height:0;aspect-ratio:240/280}
+.face[aria-pressed=true]{border-color:var(--amber)}
+.face img,.face canvas{width:100%;height:100%;display:block;object-fit:cover}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--amber);transition:width .2s}
+.status{min-height:24px;font-size:14px;color:var(--dim);margin-top:8px}
+.status.bad{color:var(--bad)}.status.good{color:var(--ok)}
+.big{font-size:34px;font-weight:700;letter-spacing:1px;direction:ltr;text-align:center;margin:4px 0 12px;font-variant-numeric:tabular-nums}
+ol{margin:0;padding-inline-start:22px;color:var(--dim)}ol li{margin-bottom:6px}ol b{color:var(--ink)}
+.warn{background:#3a2a10;border:1px solid #6b4a14;color:#ffd79a;border-radius:16px;padding:14px;margin-bottom:14px;font-size:15px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>ساعت من</h1>
+      <span class="pill off" id="pill"><span class="dot"></span><span id="pillText">وصل نیست</span></span>
+    </div>
+    <button id="connect">اتصال به ساعت</button>
+  </header>
+  <div class="status" id="statusConn" role="status"></div>
+
+  <div class="warn" id="noBt" hidden>این مرورگر بلوتوث ندارد. روی آیفون این صفحه را در اپ رایگان <b>Bluefy</b> باز کن (روی کامپیوتر: Chrome یا Edge).</div>
+
+  <div class="stage">
+    <div class="watch"><canvas class="screen" id="screen" width="240" height="280" aria-label="پیش‌نمایش صفحهٔ ساعت"></canvas></div>
+    <p class="hint" id="hint">عکس انتخاب کن، بعد با انگشت جابه‌جایش کن</p>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="photo" id="tab-photo">عکس</button>
+    <button role="tab" aria-selected="false" data-tab="analog" id="tab-analog">عقربه‌ای</button>
+    <button role="tab" aria-selected="false" data-tab="settings" id="tab-settings">تنظیمات</button>
+  </div>
+
+  <section id="photo">
+    <div class="card">
+      <h2>عکس پس‌زمینه</h2>
+      <label class="file" for="file">انتخاب عکس از گالری</label>
+      <input type="file" id="file" accept="image/*">
+      <p style="margin:14px 0 0">بزرگ‌نمایی</p>
+      <input type="range" id="zoom" min="1" max="4" step="0.01" value="1" aria-label="بزرگ‌نمایی">
+      <p style="margin:6px 0 0">جای ساعت و تاریخ</p>
+      <div class="layouts" id="layouts"></div>
+      <button id="sendPhoto" style="width:100%">فرستادن به ساعت</button>
+      <div class="bar"><i id="barPhoto"></i></div>
+      <div class="status" id="statusPhoto"></div>
+    </div>
+  </section>
+
+  <section id="analog" hidden>
+    <div class="card">
+      <h2>صفحه‌های عقربه‌ای</h2>
+      <p>یکی را انتخاب کن تا روی ساعت بالا ببینی، بعد بفرست.</p>
+      <div class="faces" id="faces"></div>
+      <button id="sendFace" style="width:100%">فرستادن به ساعت</button>
+      <div class="bar"><i id="barFace"></i></div>
+      <div class="status" id="statusFace"></div>
+    </div>
+  </section>
+
+  <section id="settings" hidden>
+    <div class="card">
+      <h2>ساعت و تاریخ</h2>
+      <p>هر بار که وصل می‌شوی، ساعت خودکار با گوشی تنظیم می‌شود.</p>
+      <div class="big" id="watchTime">--:--</div>
+      <div class="row"><button id="setTime">تنظیم دوباره</button><button class="ghost" id="readTime">خواندن ساعت</button></div>
+      <div class="status" id="statusTime"></div>
+    </div>
+    <div class="card">
+      <h2>تماس و اسم مخاطب</h2>
+      <p>این‌ها کار خود آیفون است و اپ لازم ندارد:</p>
+      <ol>
+        <li>روی ساعت: تنظیمات و بعد <b>BT Call</b> را روشن کن.</li>
+        <li>آیفون: Settings ← Bluetooth ← <b>S8 Ultra</b> (اونی که Call یا Audio دارد) و Pair.</li>
+        <li>دکمهٔ ⓘ کنارش را بزن و <b>Sync Contacts</b> و <b>Show Notifications</b> را روشن کن.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import { Watch, buildFace, drawPreview, loadImage } from "./watch.js";
+{
+  const $ = (id) => document.getElementById(id);
+  const W = 240, H = 280;
+  const screen = $("screen"), sctx = screen.getContext("2d");
+  const bg = document.createElement("canvas"); bg.width = W; bg.height = H;
+  const bctx = bg.getContext("2d");
+  let manifest, layout = 0, face = 0, photo = null, zoom = 1, ox = 0, oy = 0, tab = "photo", busy = false;
+
+  const pillText = { off: "وصل نیست", connecting: "در حال اتصال…", on: "وصل است" };
+  const watch = new Watch((s) => { $("pill").className = "pill " + s; $("pillText").textContent = pillText[s]; });
+  if (!navigator.bluetooth) { $("noBt").hidden = false; $("connect").disabled = true; }
+
+  const say = (id, text, kind = "") => { const el = $(id); el.textContent = text; el.className = "status " + kind; };
+  const fmt = (d) => d.toLocaleString("fa-IR", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+
+  async function syncTime() {
+    await watch.setTime();
+    await watch.connect();
+    const t = await watch.readClock();
+    $("watchTime").textContent = fmt(t);
+    say("statusTime", "ساعت با گوشی تنظیم شد ✓", "good");
+  }
+
+  $("connect").onclick = async () => {
+    try {
+      if (!watch.device) await watch.pick(); else await watch.connect();
+      say("statusConn", "");
+      await syncTime();
+      say("statusConn", "وصل شد و ساعت تنظیم شد ✓", "good");
+    } catch (e) {
+      const cancelled = e.name === "NotFoundError" || /cancel/i.test(e.message);
+      say("statusConn", cancelled ? "ساعتی انتخاب نشد. ساعت را نزدیک گوشی بیاور و دوباره بزن." : e.message, "bad");
+    }
+  };
+  $("setTime").onclick = async () => { try { await syncTime(); } catch (e) { say("statusTime", e.message, "bad"); } };
+  $("readTime").onclick = async () => {
+    try { $("watchTime").textContent = fmt(await watch.readClock()); say("statusTime", ""); }
+    catch (e) { say("statusTime", e.message, "bad"); }
+  };
+
+  // ----- background from the chosen photo, cover-fit, with zoom and drag -----
+  // With no photo yet, each layout shows its own built-in background.
+  const defaultBg = (i) => loadImage(manifest.views[i][0].files[0]);
+  async function drawBg(i = layout) {
+    bctx.fillStyle = "#000"; bctx.fillRect(0, 0, W, H);
+    if (!photo) { bctx.drawImage(await defaultBg(i), 0, 0, W, H); return; }
+    {
+      const s = Math.max(W / photo.width, H / photo.height) * zoom;
+      const w = photo.width * s, h = photo.height * s;
+      ox = Math.min(0, Math.max(W - w, ox)); oy = Math.min(0, Math.max(H - h, oy));
+      bctx.drawImage(photo, ox, oy, w, h);
+    }
+  }
+  async function render() {
+    if (!manifest) return;
+    if (tab === "analog") { sctx.drawImage(await loadImage(manifest.faces[face].img), 0, 0, W, H); return; }
+    await drawBg();
+    await drawPreview(sctx, bg, manifest.views[layout]);
+  }
+
+  $("file").onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const url = URL.createObjectURL(f);
+    photo = await loadImage(url);
+    zoom = 1; $("zoom").value = 1;
+    const s = Math.max(W / photo.width, H / photo.height);
+    ox = (W - photo.width * s) / 2; oy = (H - photo.height * s) / 2;
+    render(); renderLayouts();
+  };
+  $("zoom").oninput = (e) => {
+    const nz = +e.target.value, k = nz / zoom;
+    ox = W / 2 - (W / 2 - ox) * k; oy = H / 2 - (H / 2 - oy) * k; zoom = nz; render();
+  };
+  let drag = null;
+  screen.onpointerdown = (e) => { if (tab !== "photo" || !photo) return; drag = { x: e.clientX, y: e.clientY }; screen.setPointerCapture(e.pointerId); };
+  screen.onpointermove = (e) => {
+    if (!drag) return;
+    ox += e.clientX - drag.x; oy += e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY }; render();
+  };
+  screen.onpointerup = screen.onpointercancel = () => { drag = null; };
+
+  // ----- layout and face pickers -----
+  async function renderLayouts() {
+    $("layouts").innerHTML = manifest.views.map((_, i) =>
+      `<button class="face" aria-pressed="${i === layout}" data-i="${i}" aria-label="چیدمان ${i + 1}"><canvas width="240" height="280"></canvas></button>`).join("");
+    const btns = [...$("layouts").children];
+    for (const [i, b] of btns.entries()) {
+      await drawBg(i);
+      await drawPreview(b.firstChild.getContext("2d"), bg, manifest.views[i]);
+      b.onclick = () => { layout = i; btns.forEach((x, j) => x.setAttribute("aria-pressed", j === i)); render(); };
+    }
+  }
+  function renderFaces() {
+    $("faces").innerHTML = manifest.faces.map((f, i) =>
+      `<button class="face" aria-pressed="${i === face}" aria-label="صفحهٔ ${i + 1}"><img alt="" src="${f.img}"></button>`).join("");
+    [...$("faces").children].forEach((b, i) => b.onclick = () => {
+      face = i; [...$("faces").children].forEach((x, j) => x.setAttribute("aria-pressed", j === i)); render();
+    });
+  }
+
+  for (const b of document.querySelectorAll("[role=tab]")) b.onclick = () => {
+    tab = b.dataset.tab;
+    document.querySelectorAll("[role=tab]").forEach((x) => x.setAttribute("aria-selected", x === b));
+    ["photo", "analog", "settings"].forEach((s) => $(s).hidden = s !== tab);
+    $("hint").textContent = tab === "photo" ? "عکس انتخاب کن، بعد با انگشت جابه‌جایش کن" : tab === "analog" ? "صفحه‌ای که می‌فرستی این شکلی است" : "";
+    if (tab !== "settings") render();
+  };
+
+  async function send(make, bar, status, button) {
+    if (busy) return;
+    busy = true; button.disabled = true; $(bar).style.width = "0";
+    try {
+      say(status, "در حال آماده‌سازی…");
+      const blob = await make();
+      say(status, "در حال فرستادن… ساعت را نزدیک گوشی نگه دار");
+      await watch.sendFace(blob, (p) => { $(bar).style.width = (p * 100).toFixed(1) + "%"; say(status, `در حال فرستادن… ${Math.round(p * 100)}٪`); });
+      say(status, "فرستاده شد ✓ ساعت را نگاه کن", "good");
+    } catch (e) { say(status, e.message || "خطا", "bad"); }
+    busy = false; button.disabled = false;
+  }
+  $("sendPhoto").onclick = () => send(async () => { await drawBg(); return buildFace(bg, manifest.views[layout]); }, "barPhoto", "statusPhoto", $("sendPhoto"));
+  $("sendFace").onclick = () => send(async () => new Uint8Array(await (await fetch(manifest.faces[face].bin)).arrayBuffer()), "barFace", "statusFace", $("sendFace"));
+
+  manifest = await (await fetch("assets/manifest.json")).json();
+  renderFaces(); await renderLayouts(); render();
+  window.__app = { buildFace, bg, manifest, get layout() { return layout; } };
+}
+</script>
+</body>
+</html>
